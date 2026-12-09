@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   CreateAdjustmentSchema,
   CreateTransferSchema,
@@ -10,6 +21,7 @@ import {
   type JwtAccessPayload,
   type TreasuryAnchorDate,
   type TreasuryConfig,
+  type TreasuryMonthFlow,
   type TreasuryMovement,
   type TreasurySummary,
   type UpdateTreasuryConfig,
@@ -17,6 +29,7 @@ import {
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AdminAccess, OnlyDueno } from '../auth/decorators/roles.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { TreasuryFlowService } from './treasury-flow.service';
 import { TreasuryService } from './treasury.service';
 
 /** Valida (si vino) el header Idempotency-Key; undefined si ausente. */
@@ -29,11 +42,24 @@ function parseIdemKey(raw: string | undefined): string | undefined {
 @Controller('treasury')
 @OnlyDueno()
 export class TreasuryController {
-  constructor(private readonly treasury: TreasuryService) {}
+  constructor(
+    private readonly treasury: TreasuryService,
+    private readonly flow: TreasuryFlowService,
+  ) {}
 
   @Get('summary')
   getSummary(): Promise<TreasurySummary> {
     return this.treasury.getSummary();
+  }
+
+  /** Flujo del mes: con cuánto arrancó, qué entró, en qué se fue. Solo lectura. */
+  @Get('month-flow')
+  getMonthFlow(
+    @Query('year') year?: string,
+    @Query('month') month?: string,
+  ): Promise<TreasuryMonthFlow> {
+    const { y, m } = parseYearMonth(year, month);
+    return this.flow.getMonthFlow(y, m);
   }
 
   @Get('config')
@@ -92,4 +118,24 @@ export class TreasuryController {
   ): Promise<void> {
     return this.treasury.voidMovement(id, actor.sub);
   }
+}
+
+/**
+ * ?year=&month= del flujo del mes. Sin validar, `month=13` rebalsaría en
+ * silencio a enero del año siguiente (rollover de `new Date`).
+ */
+function parseYearMonth(
+  year: string | undefined,
+  month: string | undefined,
+): { y: number; m: number } {
+  const now = new Date();
+  const y = year === undefined ? now.getFullYear() : Number(year);
+  const m = month === undefined ? now.getMonth() + 1 : Number(month);
+  if (!Number.isInteger(y) || y < 2020 || y > 2100) {
+    throw new BadRequestException('El año no es válido.');
+  }
+  if (!Number.isInteger(m) || m < 1 || m > 12) {
+    throw new BadRequestException('El mes debe estar entre 1 y 12.');
+  }
+  return { y, m };
 }

@@ -5751,6 +5751,54 @@ funciona. No verificado en prod real (ahí no se hace login).
 - Sigue igual: con la cocina en curso solo se ofrece reventa directa, y lo
   agotado se ve tachado y no se puede agregar.
 
+## 7.v83 Flujo del mes: Tesorería contada mes a mes (2026-12-09)
+
+> Pedido del dueño: ver con cuánto arrancó el mes, cuánto se gastó y en qué, y
+> cuánto hay hoy, con el detalle de cada cosa al tocarla. Condición dura: **no
+> tocar nada de lo que ya funciona**. Solo lectura, sin migración.
+
+### La regla
+- **`TreasuryService.getSummary` NO se tocó.** `TreasuryFlowService`
+  (`apps/api/src/treasury/treasury-flow.service.ts`) lee las mismas siete
+  fuentes con los mismos filtros (ventas por pago netas del envío y sin
+  anuladas, facturas PAID por `paidAt`, costos fijos, las dos tablas de
+  nómina, compromisos pagados, traspasos y ajustes ACTIVE) pero cortadas por
+  mes. **Si una de las dos cambia lo que cuenta, la otra tiene que cambiar
+  igual**: `treasury-month-flow.e2e-spec.ts` falla si el cierre del mes en curso
+  deja de ser el saldo de Tesorería, si el cierre de un mes no es la apertura
+  del siguiente o si un detalle no suma su total.
+- **Apertura = saldo inicial + todo lo que movió tesorería entre el ancla y el
+  día 1.** Con el ancla a mitad de mes, ese mes arranca el día del ancla
+  (`coverage: FROM_ANCHOR`); un mes anterior al ancla no inventa saldos
+  (`BEFORE_ANCHOR`). En prod el ancla es NULL: cuenta desde el principio.
+- **Los movimientos a mano del cajón se muestran aparte y NO cambian las
+  cifras** (§7.v17): tesorería no lee `cash_movements`. Quedan fuera los que
+  llevan `purpose` (el domicilio pagado del cajón, §7.v71), porque su traspaso
+  ya está en el saldo.
+- Lo pendiente del mes en curso sale de `getSummary` (misma lista que
+  Tesorería) y "quedaría libre" = cierre − pendiente.
+
+### Pantalla
+`/finanzas/flujo` (Dueño), feature `apps/admin/src/features/flujo-mes/`: cuatro
+cifras, el puente (arrancó → + ventas → ± ajustes → − cada destino → hoy), por
+bolsillo (efectivo | cuenta), destinos de mayor a menor y un panel con el
+detalle de cada línea — facturas con lo que se compró (renglones + domicilio +
+redondeo = lo pagado), abonos de nómina, cada costo fijo por categoría, gastos
+únicos, compromisos, ventas por día, traspasos, ajustes y cajón; con buscador,
+filtro por bolsillo, orden y agrupación (y "por insumo" en inventario). El mes
+se cambia en el cliente (sin navegar).
+
+- ⚠️ La hora "datos al…" va en **24 h** a propósito: con "p. m." Node pone un
+  espacio duro y Chrome uno normal, y la página rompía la hidratación (error
+  #418). Cualquier `toLocaleString` con hora de 12 h en un componente que se
+  arma en el servidor tiene el mismo problema.
+- `MonthStepper` ganó 44 px en dedo (`pointer-coarse`): lo usan también Estado
+  financiero y Costos y gastos.
+
+Verificado sobre el respaldo de prod del 6-dic: aperturas sep 2.436.400 · oct
+1.749.467 · nov 1.159.029 · dic 437.094, y el cierre de hoy 4.873.844 = Tesorería,
+con cero descuadres en los detalles de los cuatro meses.
+
 ## 8. Estado del proyecto (commits y FASES)
 
 ### Commits en `main` (base v1, 92 commits) + rama v2
