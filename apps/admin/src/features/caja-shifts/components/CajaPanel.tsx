@@ -11,6 +11,7 @@ import { computeShiftSummary, type ShiftSummary } from '../lib/shift-summary';
 import { CashMovementsSection } from './CashMovementsSection';
 import { DeliveryPayoutsSection } from './DeliveryPayoutsSection';
 import { CloseShiftAction } from './CloseShiftAction';
+import { ProductsSoldButton } from './ProductsSoldButton';
 import { ShiftZReport } from './ShiftZReport';
 import { getErrorMessage } from '../../../lib/errors';
 
@@ -106,6 +107,7 @@ export function CajaPanel({
         <span className="text-muted-foreground">Ticket promedio</span>
         <Money amount={avgTicket} weight="semibold" />
       </div>
+      <ProductsSoldButton shiftId={shift.id} className="w-full" />
       <DeliveryPayoutsSection
         shiftId={shift.id}
         movements={movements}

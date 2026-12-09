@@ -25,6 +25,10 @@ export const FLOW_CERRAR_CAJA: GuideFlow = {
     },
     { do: 'Si hubo propinas, escríbelas en su campo. Van en un bote aparte, no suman al esperado.' },
     { do: 'Deja una nota si pasó algo que explique una diferencia, y cierra.' },
+    {
+      do: 'Si quieres el papel con lo que se vendió, toca «Productos vendidos» en la confirmación del cierre e imprime.',
+      why: 'Sale cada producto con su cantidad ("Hamburguesa TERCOS x10"), agrupado por categoría y sin plata: sirve para contar contra la cocina y la bodega. Lo cobrado ya lo cuenta el arqueo.',
+    },
   ],
   sightings: [
     {
@@ -63,6 +67,10 @@ export const FLOW_CERRAR_CAJA: GuideFlow = {
     },
   ],
   questions: [
+    {
+      q: '¿Cómo saco la lista de lo que se vendió en el turno?',
+      a: 'Con el botón «Productos vendidos»: está en Caja → Caja mientras el turno sigue abierto, en la confirmación del cierre y en el detalle de cada arqueo en Caja → Arqueos. Muestra cuántas unidades salieron de cada producto y variante, y el botón Imprimir lo manda a la impresora de la factura. Con el turno abierto el papel dice PARCIAL y hasta qué hora cuenta. Entran solo los pedidos cobrados: las anuladas no cuentan y una cuenta abierta entra cuando se cobre.',
+    },
     {
       q: 'Me sobran $20.000 en el cajón.',
       a: 'Casi siempre es una venta cobrada en efectivo que se registró como transferencia, o una entrada de efectivo sin registrar. Revisa el historial del turno: si encuentras la venta mal clasificada, corrígela con el botón "Pago" antes de cerrar. Si no aparece, cierra con el sobrante y explícalo en la nota: un descuadre explicado vale más que uno maquillado.',

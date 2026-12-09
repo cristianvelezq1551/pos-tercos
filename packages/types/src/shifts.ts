@@ -306,3 +306,51 @@ export const ShiftSessionDetailSchema = z.object({
   digitalCountBreakdown: z.array(DigitalCountLineSchema).nullable().default(null),
 });
 export type ShiftSessionDetail = z.infer<typeof ShiftSessionDetailSchema>;
+
+// ====================================================================
+// PRODUCTOS VENDIDOS DEL TURNO — GET /shifts/:id/products-sold
+// ====================================================================
+
+/**
+ * Cuántas unidades salieron de un producto (con su variante) en el turno.
+ * Sin plata a propósito: el papel sirve para contar contra la cocina y la
+ * bodega, y la plata ya la cuenta el arqueo.
+ */
+export const ProductSoldLineSchema = z.object({
+  productId: z.string().uuid(),
+  sizeId: z.string().uuid().nullable(),
+  /** Nombre con la variante, como se lee en la caja: "Papas TERCOS Mixto". */
+  name: z.string(),
+  quantity: z.number().int().positive(),
+});
+export type ProductSoldLine = z.infer<typeof ProductSoldLineSchema>;
+
+export const ProductsSoldCategorySchema = z.object({
+  /** "Sin categoría" cuando el producto no tiene una. */
+  name: z.string(),
+  quantity: z.number().int().nonnegative(),
+  items: z.array(ProductSoldLineSchema),
+});
+export type ProductsSoldCategory = z.infer<typeof ProductsSoldCategorySchema>;
+
+export const ShiftProductsSoldSchema = z.object({
+  shiftId: z.string().uuid(),
+  shiftStatus: ShiftStatusEnum,
+  openedAt: z.string(),
+  closedAt: z.string().nullable(),
+  cashierName: z.string().nullable(),
+  /** Momento del corte. Con el turno abierto el resumen es PARCIAL hasta acá. */
+  generatedAt: z.string(),
+  /** Pedidos cobrados que entran (los mismos que cuenta el arqueo). */
+  orderCount: z.number().int().nonnegative(),
+  totalQuantity: z.number().int().nonnegative(),
+  /** Cuentas abiertas del turno todavía sin cobrar: NO entran al resumen. */
+  openTabsPending: z.number().int().nonnegative(),
+  categories: z.array(ProductsSoldCategorySchema),
+});
+export type ShiftProductsSold = z.infer<typeof ShiftProductsSoldSchema>;
+
+export const ShiftProductsSoldTicketSchema = z.object({
+  escposBase64: z.string().min(1),
+});
+export type ShiftProductsSoldTicket = z.infer<typeof ShiftProductsSoldTicketSchema>;

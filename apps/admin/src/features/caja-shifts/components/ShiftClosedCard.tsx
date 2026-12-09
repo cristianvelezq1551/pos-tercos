@@ -5,6 +5,7 @@ import { Money, buttonVariants, formatDate } from '@pos-tercos/ui';
 import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { DifferenceWidget } from './DifferenceWidget';
+import { ProductsSoldButton } from './ProductsSoldButton';
 
 /**
  * Confirmación del cierre. Antes de esto la vista quedaba en blanco: la página
@@ -50,6 +51,8 @@ export function ShiftClosedCard({ shift }: { shift: Shift }) {
       </dl>
 
       <DifferenceWidget difference={difference} accountDifference={accountDifference} />
+
+      <ProductsSoldButton shiftId={shift.id} className="w-full" />
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Link

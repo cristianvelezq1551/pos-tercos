@@ -7,6 +7,7 @@ import { getShiftDetail } from '../api/list';
 import { PAID_STATUSES } from '../lib/sale-statuses';
 import { MethodRow, SectionRow, type MethodOrderEntry } from './ArqueoBreakdown';
 import { ArqueoCountedSection } from './ArqueoCountedSection';
+import { ProductsSoldButton } from './ProductsSoldButton';
 import { getErrorMessage } from '../../../lib/errors';
 
 /**
@@ -144,6 +145,10 @@ export function ArqueoDetail({ shiftId }: { shiftId: string }) {
           “{shift.notes}”
         </p>
       ) : null}
+
+      <div className="border-t border-border px-3 py-3">
+        <ProductsSoldButton shiftId={shift.id} className="w-full sm:w-auto" />
+      </div>
     </div>
   );
 }
