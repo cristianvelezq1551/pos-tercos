@@ -2,6 +2,7 @@
 
 import { Sidebar, sidebarLinkClass } from '@pos-tercos/ui';
 import {
+  ArrowRightLeft,
   Banknote,
   Bell,
   BarChart3,
@@ -89,6 +90,13 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Tesorería',
     href: '/finanzas/tesoreria',
     icon: Wallet,
+    onlyDueno: true,
+  },
+  {
+    section: 'Finanzas',
+    label: 'Flujo del mes',
+    href: '/finanzas/flujo',
+    icon: ArrowRightLeft,
     onlyDueno: true,
   },
   {

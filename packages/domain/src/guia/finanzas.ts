@@ -47,6 +47,45 @@ export const FINANZAS: GuideChapter = {
       ],
     },
     {
+      id: 'flujo-del-mes',
+      title: 'Flujo del mes',
+      audience: ['dueno'],
+      where: 'Gestión → Finanzas → Flujo del mes',
+      summary: 'Con cuánto arrancó el mes, qué entró, en qué se fue la plata y con cuánto quedas.',
+      blocks: [
+        {
+          kind: 'prose',
+          text: 'Es Tesorería contada mes a mes. Sale de los mismos registros, así que el saldo de hoy en el mes en curso es exactamente el mismo que muestra Tesorería, y el cierre de un mes es la apertura del siguiente.',
+        },
+        {
+          kind: 'steps',
+          title: 'Revisar un mes',
+          steps: [
+            { do: 'Elige el mes con las flechas.' },
+            {
+              do: 'Lee el puente: arrancó, más lo que entró, menos cada destino, igual a lo que quedó.',
+              why: 'Cada línea se toca y abre su detalle: las facturas con lo que se compró, los abonos de nómina, cada costo y cada gasto.',
+            },
+            {
+              do: 'En el detalle puedes buscar, filtrar por efectivo o cuenta y agrupar por proveedor, persona o categoría.',
+            },
+          ],
+        },
+        {
+          kind: 'bullets',
+          items: [
+            'Las ventas van sin el domicilio: esa plata es del domiciliario.',
+            'Los traspasos no cambian el total, solo dónde está la plata: se ven en "Por bolsillo".',
+            'En el mes en curso aparece lo que está por pagar y cuánto te quedaría al pagarlo todo.',
+          ],
+        },
+        {
+          kind: 'note',
+          text: 'Lo que registras a mano en Caja (entradas y salidas del cajón) se muestra aparte y no cambia las cifras, igual que en Tesorería. Si una salida del cajón fue un gasto que no cargaste en Costos y gastos o en Compras, la plata real es menor que la que ves.',
+        },
+      ],
+    },
+    {
       id: 'compromisos',
       title: 'Compromisos por pagar',
       audience: ['dueno'],

@@ -24,6 +24,8 @@ export function MonthStepper({
       <Button
         variant="ghost"
         size="sm"
+        // 44 px en dedo (§7.v18); compacto con mouse.
+        className="pointer-coarse:h-11 pointer-coarse:w-11"
         onClick={() => onChange(shiftMonth(year, month, -1))}
         aria-label="Mes anterior"
       >
@@ -35,6 +37,7 @@ export function MonthStepper({
       <Button
         variant="ghost"
         size="sm"
+        className="pointer-coarse:h-11 pointer-coarse:w-11"
         onClick={() => onChange(shiftMonth(year, month, 1))}
         aria-label="Mes siguiente"
       >

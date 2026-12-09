@@ -26,6 +26,7 @@ export * from './sales';
 export * from './shifts';
 export * from './suppliers';
 export * from './treasury';
+export * from './treasury-flow';
 export * from './users';
 export * from './schedule';
 export * from './web-config';
