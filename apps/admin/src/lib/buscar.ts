@@ -5,35 +5,11 @@
  * distinto en cada una.
  */
 
-/**
- * Normaliza para comparar: minúsculas y sin tildes. Se teclea rápido y sin
- * acentos ("pina" tiene que encontrar "Piña").
- */
-export function normalizeForSearch(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+// El criterio vive en `@pos-tercos/domain` porque el buscador de facturas del
+// API filtra en el servidor con la MISMA regla.
+import { matchesQuery, normalizeForSearch } from '@pos-tercos/domain';
 
-/** Sin separadores: "cocacola" encuentra "Coca-Cola" y "7up" encuentra "7 Up". */
-export function squashForSearch(value: string): string {
-  return normalizeForSearch(value).replace(/[^a-z0-9]/g, '');
-}
-
-/**
- * Todos los términos tecleados deben aparecer en el texto: "coca 400" no trae
- * toda la gaseosa. Sin texto tecleado, todo coincide.
- */
-export function matchesQuery(haystack: string, query: string): boolean {
-  const tokens = normalizeForSearch(query).split(' ').filter(Boolean);
-  if (tokens.length === 0) return true;
-  const text = normalizeForSearch(haystack);
-  const squashed = squashForSearch(haystack);
-  return tokens.every((t) => text.includes(t) || squashed.includes(squashForSearch(t)));
-}
+export { matchesQuery, normalizeForSearch, squashForSearch } from '@pos-tercos/domain';
 
 /**
  * Filtra una lista por lo tecleado, CONSERVANDO el orden que traía. Una tabla

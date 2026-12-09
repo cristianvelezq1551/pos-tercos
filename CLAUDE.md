@@ -5799,6 +5799,57 @@ Verificado sobre el respaldo de prod del 6-dic: aperturas sep 2.436.400 · oct
 1.749.467 · nov 1.159.029 · dic 437.094, y el cierre de hoy 4.873.844 = Tesorería,
 con cero descuadres en los detalles de los cuatro meses.
 
+## 7.v84 Facturas: filtros y lo que le compras a cada proveedor (2026-12-09)
+
+> Pedido del dueño: filtrar las facturas por texto y por proveedor para ver las
+> del último, y algo de valor en esa vista. Condición dura: **no cambiar cómo se
+> carga una factura ni quitar nada de lo que había**. Sin migración. La factura
+> nueva, el borrador, la confirmación, la anulación y el pago no se tocaron
+> (8 suites e2e de facturas, 112 casos, en verde).
+
+### Lo que se agregó
+- **Filtros en `/invoices`** (todo en la URL, así un enlace guarda la vista):
+  texto (`q`: número, proveedor o producto, sin tildes), proveedor (`proveedor`,
+  ordenado del más reciente), pago (`pago=pagadas|por-pagar`), y chips de los 5
+  proveedores a los que se compró último. Las pestañas de estado traen conteo y
+  ganaron **Anuladas**. El filtro de fechas de siempre sigue igual.
+- **Panel del proveedor** al elegir uno: total comprado, promedio por factura,
+  cada cuánto se le pide, hace cuánto fue la última compra (avisa si pasa del
+  doble de lo usual), domicilio pagado, por pagar, compras de los últimos 6
+  meses, **qué precios te cambió** y lo que más se le compra.
+- La tabla dice **qué trajo** cada factura, debajo del proveedor (como columna
+  aparte empujaba "Ver detalle" fuera de la pantalla), y abajo "Mostrando X de
+  Y · Confirmado $ · Domicilio $" con **Ver más** (de 100 en 100, tope 1000).
+
+### Reglas
+- **`GET /invoices` no cambió**: lo usa la ficha del proveedor. Los filtros van
+  por endpoints nuevos, declarados ANTES de `@Get(':id')`:
+  `GET /invoices/browse`, `/invoices/supplier-options`,
+  `/invoices/supplier-stats/:supplierId` (`@AdminAccess`).
+- **El texto se busca sobre TODAS las facturas en el servidor**, no sobre la
+  página cargada: buscar "piña" con 279 facturas y 100 en pantalla no puede
+  decir "no hay". El criterio (`normalizeForSearch`/`matchesQuery`) se mudó a
+  `@pos-tercos/domain` y `apps/admin/src/lib/buscar.ts` lo re-exporta: una
+  sola fuente para el admin y el API.
+- **Las cifras del panel cuentan solo facturas CONFIRMADAS** (una anulada no
+  fue una compra) y los días y meses van en hora local (`ymdLocal`).
+- **"Precios que te cambió"** compara la ÚLTIMA factura contra la anterior, por
+  unidad de compra (costo por unidad de inventario × `conversionFactor`, de los
+  movimientos `PURCHASE` de la factura). Menos de 1 % cuenta como igual; más de
+  150 % se muestra como **"Revisa la unidad"** y va al final: casi siempre es
+  una conversión mal cargada, no un aumento.
+- Si `browse` falla (API y admin se despliegan por separado), la página cae a la
+  lista de siempre.
+- El chip elegido no cambia con el cursor (`SELECTED_NO_HOVER`): el hover del
+  `Chip` compartido es rojo sobre rosado (2,7:1) y en el teléfono se queda
+  pegado después de tocar. Se corrigió solo aquí; el componente lo usan las 5
+  apps.
+
+⚠️ En un `next start` LOCAL la navegación a la misma ruta con otros parámetros
+se cuelga (la respuesta RSC en streaming no termina de aplicarse). Ya pasaba con
+el filtro de fechas de antes; en el arnés de prueba se esquiva bufereando la
+respuesta. Hay que verificarlo en Vercel, no en local.
+
 ## 8. Estado del proyecto (commits y FASES)
 
 ### Commits en `main` (base v1, 92 commits) + rama v2

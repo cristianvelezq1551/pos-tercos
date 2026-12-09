@@ -16,3 +16,4 @@ export {
   type ManualDiscountKind,
   type ManualDiscountSpec,
 } from './manual-discount';
+export { matchesQuery, normalizeForSearch, squashForSearch } from './search-text';

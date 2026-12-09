@@ -1,14 +1,31 @@
 import Link from 'next/link';
-import { Button, Chip, Container, PageHeader } from '@pos-tercos/ui';
+import { Button, Container, PageHeader } from '@pos-tercos/ui';
 import { Receipt } from 'lucide-react';
-import { InvoiceDateFilter, InvoicesTable, PendingDraftsBanner } from '../../../features/invoices';
+import {
+  InvoiceDateFilter,
+  InvoiceFilters,
+  InvoicesListFooter,
+  InvoiceStatusTabs,
+  InvoicesTable,
+  PendingDraftsBanner,
+  SupplierStatsPanel,
+  hasActiveFilters,
+  readListParams,
+  selectedSupplierId,
+} from '../../../features/invoices';
+import {
+  isLoadError,
+  loadInvoiceBrowse,
+  loadSupplierOptions,
+  loadSupplierStats,
+} from '../../../features/invoices/server';
 import { PocketLegend } from '../../../components/PocketBadge';
 import { serverFetchJson } from '../../../lib/api-server';
 import { friendlyApiError } from '../../../lib/error-copy';
 import type { Invoice } from '@pos-tercos/types';
 
 interface PageProps {
-  searchParams: Promise<{ status?: string; from?: string; to?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 async function loadInvoices(
@@ -28,22 +45,32 @@ async function loadInvoices(
   }
 }
 
-const STATUS_FILTERS = [
-  { value: '', label: 'Todas' },
-  { value: 'PENDING_REVIEW', label: 'Pendientes' },
-  { value: 'CONFIRMED', label: 'Confirmadas' },
-  { value: 'REJECTED', label: 'Rechazadas' },
-];
+function toSearchParams(sp: Record<string, string | string[] | undefined>): URLSearchParams {
+  const out = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) {
+    const value = Array.isArray(v) ? v[0] : v;
+    if (value) out.set(k, value);
+  }
+  return out;
+}
 
 export default async function InvoicesPage({ searchParams }: PageProps) {
-  const sp = await searchParams;
-  // Los borradores se cuentan SIN filtro de fecha: uno de la semana pasada
-  // sigue siendo mercancía que falta cargar, y el rango elegido lo escondería.
-  const [result, drafts] = await Promise.all([
-    loadInvoices(sp.status, sp.from, sp.to),
+  const params = readListParams(toSearchParams(await searchParams));
+  const supplierId = selectedSupplierId(params);
+  // Los borradores se cuentan SIN filtro: uno de la semana pasada sigue siendo
+  // mercancía que falta cargar, y el filtro elegido lo escondería.
+  const [browse, drafts, suppliers, stats] = await Promise.all([
+    loadInvoiceBrowse(params),
     loadInvoices('PENDING_REVIEW'),
+    loadSupplierOptions(),
+    supplierId ? loadSupplierStats(supplierId) : Promise.resolve(null),
   ]);
   const pendingDrafts = Array.isArray(drafts) ? drafts.length : 0;
+  // Si el listado con filtros no responde (p. ej. el admin se desplegó antes
+  // que el API), se muestra el listado de siempre en vez de una pantalla rota.
+  const legacy = isLoadError(browse) ? await loadInvoices(params.status, params.from, params.to) : null;
+  const rows = !isLoadError(browse) ? browse.rows : Array.isArray(legacy) ? legacy : null;
+  const supplierList = isLoadError(suppliers) ? [] : suppliers;
 
   return (
     <>
@@ -60,25 +87,9 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
       />
 
       <Container size="7xl" padY="md">
-        <nav className="mb-3 flex flex-wrap gap-2">
-          {STATUS_FILTERS.map((f) => {
-            const active = (sp.status ?? '') === f.value;
-            // El rango de fechas se conserva al cambiar de pestaña: perderlo
-            // obligaría a re-elegirlo cada vez que se pasa a "Confirmadas".
-            const params = new URLSearchParams();
-            if (f.value) params.set('status', f.value);
-            if (sp.from) params.set('from', sp.from);
-            if (sp.to) params.set('to', sp.to);
-            const qs = params.toString();
-            return (
-              <Link key={f.value} href={qs ? `/invoices?${qs}` : '/invoices'}>
-                <Chip selected={active} type="button">
-                  {f.label}
-                </Chip>
-              </Link>
-            );
-          })}
-        </nav>
+        <InvoiceStatusTabs params={params} counts={isLoadError(browse) ? null : browse.statusCounts} />
+
+        <InvoiceFilters suppliers={supplierList} />
 
         <div className="mb-5">
           <InvoiceDateFilter />
@@ -86,19 +97,36 @@ export default async function InvoicesPage({ searchParams }: PageProps) {
 
         <PendingDraftsBanner count={pendingDrafts} />
 
-        {Array.isArray(result) ? (
+        {stats && isLoadError(stats) ? (
+          <p role="alert" className="mb-5 rounded-md border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
+            No se pudo cargar el resumen de este proveedor. {stats.error}
+          </p>
+        ) : stats ? (
+          <SupplierStatsPanel stats={stats} isLatest={supplierList[0]?.supplierId === supplierId} />
+        ) : null}
+
+        {rows ? (
           <div className="space-y-2">
             {/* La columna Pago marca el bolsillo con un icono; acá se dice cuál
                 es cuál, para no repetir la palabra en cada una de las filas. */}
             <PocketLegend />
-            <InvoicesTable rows={result} />
+            <InvoicesTable rows={rows} filtered={hasActiveFilters(params)} />
+            {!isLoadError(browse) ? (
+              <InvoicesListFooter
+                params={params}
+                shown={browse.rows.length}
+                total={browse.total}
+                confirmedTotal={browse.confirmedTotal}
+                confirmedFreight={browse.confirmedFreight}
+              />
+            ) : null}
           </div>
         ) : (
           <p
             role="alert"
             className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
           >
-            No se pudieron cargar las facturas. {result.error}
+            No se pudieron cargar las facturas. {isLoadError(browse) ? browse.error : ''}
           </p>
         )}
       </Container>
