@@ -9,3 +9,5 @@ export type {
   PrintResult,
   ReceiptData,
 } from './types';
+export { renderProductsSoldEscPos } from './render-products-sold';
+export type { ProductsSoldTicketData } from './render-products-sold';

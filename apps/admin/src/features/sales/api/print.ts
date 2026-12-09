@@ -200,6 +200,16 @@ export async function printReceiptData(receipt: ReceiptDataInput): Promise<void>
   await sendToTargets({ receipt }, printersForDoc('factura'));
 }
 
+/**
+ * Manda un papel YA ARMADO por el backend (bytes ESC/POS) a la impresora del
+ * mostrador — la misma de la factura, que es la que tiene el cajero a mano.
+ * Lo usan los reportes de la caja (productos vendidos del turno), que no son
+ * de una venta y por eso no pasan por `printReceipt`.
+ */
+export async function printCashierDocument(escposBase64: string): Promise<void> {
+  await sendToTargets({ escposBase64 }, printersForDoc('factura'));
+}
+
 /** Pide los bytes de la comanda al backend (variante opcional). */
 async function fetchComanda(
   saleId: string,

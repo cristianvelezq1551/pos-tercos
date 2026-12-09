@@ -5751,6 +5751,34 @@ funciona. No verificado en prod real (ahí no se hace login).
 - Sigue igual: con la cocina en curso solo se ofrece reventa directa, y lo
   agotado se ve tachado y no se puede agregar.
 
+## 7.v82 Productos vendidos del turno: el papel sin plata (2026-12-09)
+
+> Pedido del dueño: imprimir, con el turno abierto o al cerrar, lo que salió
+> en unidades —"Hamburguesa TERCOS x10"— sin totales en dinero. Sin migración.
+
+- **Entran EXACTAMENTE las ventas que cuenta el arqueo** (`shiftId` del turno y
+  estado fuera de `NON_REVENUE_SALE_STATUSES`). Si contara otras, el papel diría
+  "14 pedidos" y el cierre 12. Anuladas y reembolsos no entran; una cuenta
+  abierta sin cobrar tampoco, pero el papel y la pantalla avisan cuántas
+  quedaron por fuera (entra en el turno donde se cobre).
+- **Cada variante es su propia línea** ("Papas TERCOS Mixto" ≠ "Papas TERCOS
+  Pollo"): se arman distinto. Un combo cuenta como combo; extras y cortesías
+  NO entran (no son productos vendidos).
+- Agrupado por categoría en el orden de la caja (`orderIndex`), y dentro de
+  cada una lo que más salió primero. `summarizeProductsSold` (domain, puro).
+- `GET /shifts/:id/products-sold` (JSON) y `/products-sold/escpos` (papel),
+  `@CashierAccess` + "solo tu caja" (`assertShiftOwnership`). El papel se arma
+  al imprimir: con el turno abierto dice **TURNO EN CURSO - PARCIAL** y
+  "Hasta: <hora>"; cerrado, **TURNO CERRADO** y la hora del cierre.
+  `renderProductsSoldEscPos` (domain): 32 chars, nombre partido por palabras y
+  cantidad a la derecha.
+- Sale por la impresora de la **factura** (`printCashierDocument` en
+  `sales/api/print.ts`, el que tiene el cajero a mano). Sin auditoría: no es
+  un papel sensible.
+- UI: botón **Productos vendidos** (`ProductsSoldButton` → diálogo con la lista
+  e Imprimir) en Caja → Caja con el turno abierto, en la confirmación del
+  cierre y en el detalle de cada arqueo.
+
 ## 7.v83 Flujo del mes: Tesorería contada mes a mes (2026-12-09)
 
 > Pedido del dueño: ver con cuánto arrancó el mes, cuánto se gastó y en qué, y

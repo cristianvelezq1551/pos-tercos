@@ -32,12 +32,15 @@ import {
   type SyncOfflineShiftOpenResponse,
   type UpdateCashMovement,
   type ShiftSessionDetail,
+  type ShiftProductsSold,
+  type ShiftProductsSoldTicket,
 } from '@pos-tercos/types';
 import type { JwtAccessPayload } from '@pos-tercos/types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { CashierAccess, OnlyDueno } from '../auth/decorators/roles.decorator';
 import { localMidnightOfYmd, ymdLocal } from '../common/local-dates';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { ShiftProductsSoldService } from './shift-products-sold.service';
 import { ShiftsService } from './shifts.service';
 
 // La supervisión de cajas AJENAS (ver los Z-report de otro cajero, reabrir una
@@ -54,7 +57,10 @@ const CLOSE_ANY_ROLES = new Set(['ADMIN_OPERATIVO', 'DUENO']);
 
 @Controller('shifts')
 export class ShiftsController {
-  constructor(private readonly shifts: ShiftsService) {}
+  constructor(
+    private readonly shifts: ShiftsService,
+    private readonly productsSold: ShiftProductsSoldService,
+  ) {}
 
   @CashierAccess()
   @Post('open')
@@ -226,6 +232,31 @@ export class ShiftsController {
   ): Promise<ExpectedCash> {
     await this.assertShiftOwnership(user, id);
     return this.shifts.getExpectedCash(id);
+  }
+
+  /**
+   * Lo vendido en el turno, en unidades y sin plata ("Hamburguesa TERCOS x10").
+   * Con el turno abierto es un corte parcial. Cajero: solo su caja.
+   */
+  @CashierAccess()
+  @Get(':id/products-sold')
+  async getProductsSold(
+    @CurrentUser() user: JwtAccessPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ShiftProductsSold> {
+    await this.assertShiftOwnership(user, id);
+    return this.productsSold.getSummary(id);
+  }
+
+  /** El mismo resumen en bytes ESC/POS para el print-agent del mostrador. */
+  @CashierAccess()
+  @Get(':id/products-sold/escpos')
+  async getProductsSoldTicket(
+    @CurrentUser() user: JwtAccessPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ShiftProductsSoldTicket> {
+    await this.assertShiftOwnership(user, id);
+    return this.productsSold.getTicket(id);
   }
 
   @CashierAccess()

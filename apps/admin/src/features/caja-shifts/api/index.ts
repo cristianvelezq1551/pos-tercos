@@ -8,3 +8,4 @@ export {
   deleteCashMovement,
 } from './cash-movements';
 export { addDeliveryPayout, deleteDeliveryPayout } from './delivery-payout';
+export { getShiftProductsSold, printShiftProductsSold } from './products-sold';
