@@ -17,6 +17,18 @@ import Link from 'next/link';
 
 interface InvoicesTableProps {
   rows: Invoice[];
+  /** Hay filtros puestos: "sin resultados" no es "no hay facturas cargadas". */
+  filtered?: boolean;
+}
+
+/** Cuántos productos se nombran en la fila antes del "+N". */
+const ITEMS_NAMED = 2;
+
+function itemsSummary(inv: Invoice): string | null {
+  const names = (inv.items ?? []).map((it) => it.itemName ?? it.descriptionRaw).filter(Boolean);
+  if (names.length === 0) return null;
+  const rest = names.length - ITEMS_NAMED;
+  return names.slice(0, ITEMS_NAMED).join(', ') + (rest > 0 ? ` +${rest}` : '');
 }
 
 const STATUS_MAPPING: StatusMapping<InvoiceStatus> = {
@@ -26,7 +38,7 @@ const STATUS_MAPPING: StatusMapping<InvoiceStatus> = {
   VOIDED: { label: 'Anulada', tone: 'danger' },
 };
 
-export function InvoicesTable({ rows }: InvoicesTableProps) {
+export function InvoicesTable({ rows, filtered = false }: InvoicesTableProps) {
   const columns: DataTableColumn<Invoice>[] = [
     {
       key: 'date',
@@ -38,11 +50,23 @@ export function InvoicesTable({ rows }: InvoicesTableProps) {
     {
       key: 'supplier',
       header: 'Proveedor',
-      cell: (inv) => (
-        <span className="font-medium text-foreground">
-          {inv.supplierName ?? <span className="text-ink-400">— sin proveedor —</span>}
-        </span>
-      ),
+      cell: (inv) => {
+        // Qué trajo va DEBAJO del proveedor y no en una columna propia: una
+        // columna más empujaba "Subido por" y "Ver detalle" fuera de la pantalla.
+        const summary = itemsSummary(inv);
+        return (
+          <span className="block min-w-0">
+            <span className="font-medium text-foreground">
+              {inv.supplierName ?? <span className="text-ink-400">— sin proveedor —</span>}
+            </span>
+            {summary ? (
+              <span className="block max-w-[15rem] truncate text-xs text-muted-foreground" title={summary}>
+                {summary}
+              </span>
+            ) : null}
+          </span>
+        );
+      },
     },
     {
       key: 'number',
@@ -131,6 +155,18 @@ export function InvoicesTable({ rows }: InvoicesTableProps) {
       rowKey={(inv) => inv.id}
       columns={columns}
       emptyState={
+        filtered ? (
+          <EmptyState
+            illustration={<LineArtIllustration name="empty-cart" />}
+            title="Ninguna factura coincide"
+            description="Revisa lo que escribiste o quita algún filtro."
+            action={
+              <Link href="/invoices">
+                <Button variant="outline">Limpiar filtros</Button>
+              </Link>
+            }
+          />
+        ) : (
         <EmptyState
           illustration={<LineArtIllustration name="empty-cart" />}
           title="Aún no hay facturas cargadas"
@@ -141,6 +177,7 @@ export function InvoicesTable({ rows }: InvoicesTableProps) {
             </Link>
           }
         />
+        )
       }
     />
   );

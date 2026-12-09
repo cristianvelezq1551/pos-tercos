@@ -42,6 +42,9 @@ import {
   type UploadPaymentProofResponse,
   type VoidInvoice,
   type VoidInvoicePreview,
+  type InvoiceBrowseResult,
+  type InvoiceSupplierOption,
+  type SupplierPurchaseStats,
   UpdateInvoiceFreightSchema,
   type UpdateInvoiceFreight,
 } from '@pos-tercos/types';
@@ -54,10 +57,13 @@ import { parseOptionalDateRange } from '../common/local-dates';
 import { parseOptionalAmount } from '../common/pocket-split';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { JwtAccessPayload } from '@pos-tercos/types';
+import { InvoiceBrowseService } from './invoice-browse.service';
+import { parseInvoiceBrowseQuery } from './invoice-browse.query';
 import { InvoiceDraftsService } from './invoice-drafts.service';
 import { InvoicePaymentsService } from './invoice-payments.service';
 import { InvoiceVoidService } from './invoice-void.service';
 import { InvoicesService } from './invoices.service';
+import { SupplierPurchaseStatsService } from './supplier-purchase-stats.service';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -68,6 +74,8 @@ export class InvoicesController {
     private readonly invoicePayments: InvoicePaymentsService,
     private readonly invoiceDrafts: InvoiceDraftsService,
     private readonly invoiceVoid: InvoiceVoidService,
+    private readonly invoiceBrowse: InvoiceBrowseService,
+    private readonly supplierStatsService: SupplierPurchaseStatsService,
   ) {}
 
   /** FASE 15.A — sweep manual de huérfanos. El cron corre semanal. */
@@ -101,6 +109,41 @@ export class InvoicesController {
       ...parseOptionalDateRange(from, to),
       limit: limit ? Math.min(Number(limit), 200) : undefined,
     });
+  }
+
+  /**
+   * El listado con filtros: busca en TODAS las facturas y devuelve la página
+   * más los conteos por estado. `GET /invoices` (arriba) no cambia: lo siguen
+   * usando otras pantallas con su respuesta de siempre.
+   */
+  @AdminAccess()
+  @Get('browse')
+  browse(
+    @Query('status') status?: string,
+    @Query('supplier_id') supplierId?: string,
+    @Query('q') q?: string,
+    @Query('payment') payment?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('limit') limit?: string,
+  ): Promise<InvoiceBrowseResult> {
+    return this.invoiceBrowse.browse(
+      parseInvoiceBrowseQuery({ status, supplier_id: supplierId, q, payment, from, to, limit }),
+    );
+  }
+
+  @AdminAccess()
+  @Get('supplier-options')
+  supplierOptions(): Promise<InvoiceSupplierOption[]> {
+    return this.invoiceBrowse.supplierOptions();
+  }
+
+  @AdminAccess()
+  @Get('supplier-stats/:supplierId')
+  supplierStats(
+    @Param('supplierId', ParseUUIDPipe) supplierId: string,
+  ): Promise<SupplierPurchaseStats> {
+    return this.supplierStatsService.stats(supplierId);
   }
 
   @AdminAccess()

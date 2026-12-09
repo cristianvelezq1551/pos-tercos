@@ -14,6 +14,7 @@ export * from './fixed-costs';
 export * from './idempotency';
 export * from './inventory';
 export * from './invoices';
+export * from './invoice-browse';
 export * from './kitchen';
 export * from './payables';
 export * from './promotions';
